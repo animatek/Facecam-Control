@@ -1,0 +1,2 @@
+# Elgato Facecam: deja al usuario de la sesión usar su canal HID (guardar en la cámara)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0fd9", ATTRS{idProduct}=="0078", TAG+="uaccess"

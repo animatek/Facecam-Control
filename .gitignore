@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+# Capturas USB: llevan el número de serie y tráfico del programa de Elgato
+*.pcap
+*.pcapng
+# Instaladores o programas de otros: nunca entran en Git
+terceros/
+capturas/
