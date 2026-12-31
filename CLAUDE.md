@@ -44,7 +44,7 @@ Configuración y presets en `~/.config/facecam-control/` (se copian de
 
 - `facecamcontrol/camara.py`: buscar la cámara (por `/dev/v4l/by-id`, nunca
   `/dev/videoN`), leer y escribir controles, presets.
-- `facecamcontrol/elgato.py`: los controles propios (obturación y guardar en la cámara).
+- `facecamcontrol/elgato.py`: los controles propios (obturación, guardar en la cámara y modo USB).
 - `facecamcontrol/ui.py`: la ventana, con el aspecto del tema Animatek de Bitwig
   (paleta de `KA6-Control/ka6control/ui.py`) y la vista en directo (`QVideoSink`).
 - `NOTAS.md`: lo que se sabe de la cámara y cómo se capturó el tráfico USB.

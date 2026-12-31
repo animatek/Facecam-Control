@@ -2,7 +2,8 @@
 
 Lo que se sabe de la cámara (USB `0fd9:0078`, firmware compilado el «Jul 14 2022»).
 Sacado el 2026-12-10 mirando el tráfico USB entre Elgato Studio (en una máquina
-virtual de Windows) y la cámara. No se ha descompilado ni copiado nada de Elgato.
+virtual de Windows) y la cámara. No se ha copiado nada de Elgato. Lo único que no sale del tráfico es el modo USB
+(`00 b7`), ver abajo.
 
 ## Lo que ve Linux
 
@@ -53,7 +54,16 @@ Informes de 1024 bytes, sin ID de informe. Studio manda órdenes con SET_REPORT
   `02 00` cuando acaba (medio segundo). Después `00 b4` y otra vez esperar `02 00`.
   Probado en Linux el 2026-12-10: los ajustes siguen tras desenchufarla.
 - `00 bb` y `00 cc`: identificación (`cc` devuelve la fecha del firmware).
-- `00 b7 02`, `00 a2 03`, `00 a2 04`, `00 dd 03 0e…11`, `00 dd 06 06…07`: Studio
+- **Modo de transferencia USB del vídeo**: `00 b7 00` isócrono, `00 b7 01` bulk,
+  `00 b7 02` consulta. Respuesta a la consulta: `04 00 xx MM`, con `MM` = 0 isócrono,
+  1 bulk. Se guarda en la cámara, que se desconecta y vuelve sola (unos 2 s). El modo
+  también se ve sin preguntar, en el tipo del endpoint `0x83` de los descriptores USB:
+  es lo que lee el panel. Probado en Linux el 2026-12-31 con el firmware 4.09, en los
+  dos sentidos; se mantiene tras desenchufarla. La orden y el mínimo de firmware 3.00
+  salen de un análisis estático de Camera Hub 1.5.1 (sin copiar código).
+  A 1080p60 UYVY en el mismo puerto USB, 2 minutos en cada modo: en bulk, 90
+  fotogramas perdidos y 13 parones de más de 83 ms; en isócrono, 10 y ninguno.
+- `00 a2 03`, `00 a2 04`, `00 dd 03 0e…11`, `00 dd 06 06…07`: Studio
   las repite cada pocos segundos; parecen consultas de estado. Sin usar.
 
 En Linux el nodo `hidraw` es solo de root: hace falta `70-elgato-facecam.rules`.
