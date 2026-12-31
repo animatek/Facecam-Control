@@ -71,6 +71,9 @@ QPushButton {{ background: {G4}; color: {TXT_2}; border: 1px solid {G0}; border-
                padding: 6px 14px; font-weight: 700; }}
 """
 
+SIN_REGLA = ("Linux no deja usar el canal de la cámara para guardar.\n"
+             "Falta la regla de udev: ver «Guardar en la cámara» en el README.")
+
 DESIGN_W, DESIGN_H = 1660, 900   # tamaño del bloque sin escalar
 VISTA_W, VISTA_H = 960, 540       # la vista en directo, 16:9
 VISTA_RES = QSize(1280, 720)      # lo que se le pide a la cámara para la vista
@@ -297,6 +300,20 @@ class MainWindow(QMainWindow):
             for r, nombre in enumerate(presentes):
                 self.fila(g, r, nombre, ctrls[nombre])
             der.addWidget(c)
+        c, g = tarjeta("Conexión USB")
+        g.setColumnMinimumWidth(0, 200)
+        k = QLabel("Transferencia")
+        k.setObjectName("key")
+        self.usb = QComboBox()
+        self.usb.setCursor(Qt.PointingHandCursor)
+        self.usb.addItem("Isócrona", elgato.ISOCRONO)
+        self.usb.addItem("Bulk", elgato.BULK)
+        self.usb.setToolTip("Si la imagen se congela un instante de vez en cuando, prueba «Isócrona».\n"
+                            "Se guarda en la cámara, que se desconecta y vuelve sola en unos segundos.")
+        self.usb.activated.connect(lambda i: self.cambiar_usb(self.usb.itemData(i)))
+        g.addWidget(k, 0, 0)
+        g.addWidget(self.usb, 0, 1)
+        der.addWidget(c)
         der.addStretch(1)
         bc = QPushButton("Guardar en la cámara")
         bc.setObjectName("primario")
@@ -418,6 +435,26 @@ class MainWindow(QMainWindow):
                        "Prueba a desenchufarla y volver a enchufarla.")
         QTimer.singleShot(50, self.refrescar)
 
+    def cambiar_usb(self, modo: int) -> None:
+        if not self.dev or modo == elgato.modo_usb(self.dev):
+            return
+        vista = self.b_vista.isChecked()
+        otro = "" if vista else quien_la_usa(camara.nodo(self.dev))
+        if otro and not self.pregunta(f"La cámara la está usando {otro} y se va a desconectar "
+                                      "unos segundos.\n¿Cambiar el modo USB ahora?"):
+            return self.refrescar()
+        if vista:
+            self.vista_on(False)
+        try:
+            elgato.fijar_modo_usb(self.dev, modo)
+        except PermissionError:
+            self.aviso(SIN_REGLA)
+        except OSError as e:
+            self.aviso(f"No se pudo cambiar el modo USB: {e}")
+        self.refrescar()
+        if vista:   # Qt tarda un momento en volver a ver la cámara
+            QTimer.singleShot(1000, lambda: self.b_vista.setChecked(True))
+
     def refrescar(self) -> None:
         nuevo = camara.dispositivo()
         if nuevo != self.dev:   # se ha desenchufado o enchufado
@@ -425,6 +462,9 @@ class MainWindow(QMainWindow):
             if self.b_vista.isChecked():
                 self.vista_on(False)
                 self.vista_on(True)
+        modo = elgato.modo_usb(self.dev) if self.dev else None
+        self.usb.setEnabled(modo is not None)
+        self.usb.setCurrentIndex(self.usb.findData(modo))
         if not self.dev:
             self.status.setText(f"<span style='color:{AMBAR}'>●</span> Cámara desconectada")
             return
@@ -496,6 +536,11 @@ class MainWindow(QMainWindow):
         m.setStyleSheet(DIALOGO)
         m.exec()
 
+    def pregunta(self, txt: str) -> bool:
+        m = QMessageBox(QMessageBox.Question, "Facecam", txt, QMessageBox.Yes | QMessageBox.No, self)
+        m.setStyleSheet(DIALOGO)
+        return m.exec() == QMessageBox.Yes
+
     def listar(self) -> None:
         self.combo.clear()
         self.combo.addItems(camara.presets())
@@ -537,8 +582,7 @@ class MainWindow(QMainWindow):
         try:
             elgato.guardar_en_camara()
         except PermissionError:
-            self.aviso("Linux no deja usar el canal de la cámara para guardar.\n"
-                       "Falta la regla de udev: ver «Guardar en la cámara» en el README.")
+            self.aviso(SIN_REGLA)
             return
         except OSError as e:
             self.aviso(f"No se pudo guardar: {e}")

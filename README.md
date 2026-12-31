@@ -18,6 +18,7 @@ enseña: la **obturación** y **guardar los ajustes en la memoria de la cámara*
   (`./facecam-control --aplicar`).
 - **Guardar en la cámara**: los ajustes quedan en la Facecam aunque la desenchufes
   o la uses en otro ordenador, igual que con Elgato Studio.
+- **Modo USB** del vídeo, isócrono o bulk, para cuando la imagen da tirones.
 - Aspecto oscuro inspirado en un DAW; la ventana se escala entera.
 
 ```bash
@@ -42,6 +43,15 @@ administrador. Una regla de udev se lo da al usuario que tiene la sesión abiert
 ```bash
 sudo cp 70-elgato-facecam.rules /etc/udev/rules.d/
 ```
+
+### Modo USB: si la imagen da tirones
+
+La Facecam puede mandar el vídeo por USB de dos formas, **bulk** o **isócrona**, y
+guarda la elegida en su memoria. Si a 1080p60 sin comprimir (UYVY) la imagen se
+congela un instante de vez en cuando, prueba **Isócrona** en «Conexión USB». Al
+cambiarla, la cámara se desconecta y vuelve sola en unos segundos. Usa el mismo canal
+que «Guardar en la cámara», así que necesita la misma regla de udev, y un firmware
+3.00 o posterior.
 
 ### La vista en directo y OBS
 
